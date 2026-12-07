@@ -1,0 +1,56 @@
+<nav>
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="/">Каталог</a></li>
+    <li class="breadcrumb-item"><a href="/?category={{product.category}}">{{product.category}}</a></li>
+    <li class="breadcrumb-item active">{{product.title}}</li>
+  </ol>
+</nav>
+
+<div class="row g-4">
+  <div class="col-md-5">
+    <div class="ratio ratio-1x1 bg-white border rounded shadow-sm">
+      <img src="{{product.image}}" alt="{{product.title}}" class="object-fit-contain p-3">
+    </div>
+  </div>
+  <div class="col-md-7">
+    <div class="d-flex justify-content-between align-items-start gap-2">
+      <h1 class="h3">{{product.title}}</h1>
+      {{#if (eq user.role "admin")}}
+        <a href="/admin/products/{{product.id}}/edit" class="btn btn-outline-secondary btn-sm text-nowrap">Изменить товар</a>
+      {{/if}}
+    </div>
+    <p class="text-muted">{{product.description}}</p>
+    <p class="fs-3 fw-bold">{{money product.price}}</p>
+
+    {{#if product.stock}}
+      <p class="text-success">В наличии: {{product.stock}} шт.</p>
+      {{#if user}}
+        <div class="card shadow-sm">
+          <div class="card-body">
+            <h2 class="h5 mb-3">Оформление заказа</h2>
+            {{#if message}}
+              <div class="alert alert-danger"><strong>Ошибка {{status}}.</strong> {{message}}</div>
+            {{/if}}
+            <form action="/products/{{product.id}}/buy" method="post">
+              <div class="mb-3">
+                <label class="form-label">Количество</label>
+                <input name="quantity" type="number" class="form-control {{#if errors.quantity}}is-invalid{{/if}}" value="{{#if values}}{{values.quantity}}{{else}}1{{/if}}">
+                <div class="invalid-feedback">{{errors.quantity}}</div>
+              </div>
+              <div class="mb-3">
+                <label class="form-label">Адрес доставки</label>
+                <input name="address" class="form-control {{#if errors.address}}is-invalid{{/if}}" value="{{values.address}}" placeholder="Город, улица, дом, квартира">
+                <div class="invalid-feedback">{{errors.address}}</div>
+              </div>
+              <button class="btn btn-success w-100">Купить</button>
+            </form>
+          </div>
+        </div>
+      {{else}}
+        <a href="/login" class="btn btn-primary">Войдите, чтобы оформить заказ</a>
+      {{/if}}
+    {{else}}
+      <p class="text-danger">Нет в наличии</p>
+    {{/if}}
+  </div>
+</div>

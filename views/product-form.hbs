@@ -1,0 +1,70 @@
+<nav>
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="/admin">Админ-панель</a></li>
+    <li class="breadcrumb-item active">{{#if product}}Изменение товара{{else}}Новый товар{{/if}}</li>
+  </ol>
+</nav>
+
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card shadow-sm">
+      <div class="card-body p-4">
+        <h1 class="h4 mb-4">{{#if product}}Изменение товара{{else}}Новый товар{{/if}}</h1>
+        {{#if message}}
+          <div class="alert alert-danger"><strong>Ошибка {{status}}.</strong> {{message}}</div>
+        {{/if}}
+        <form action="/admin/products{{#if product}}/{{product.id}}{{/if}}" method="post" enctype="multipart/form-data">
+          <div class="mb-3">
+            <label class="form-label">Название</label>
+            <input name="title" class="form-control {{#if errors.title}}is-invalid{{/if}}" value="{{values.title}}">
+            <div class="invalid-feedback">{{errors.title}}</div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Категория</label>
+            <select name="category" class="form-select {{#if errors.category}}is-invalid{{/if}}">
+              <option value="">Выберите категорию</option>
+              {{#each categories}}
+                <option {{#if (eq this ../values.category)}}selected{{/if}}>{{this}}</option>
+              {{/each}}
+            </select>
+            <div class="invalid-feedback">{{errors.category}}</div>
+          </div>
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Цена, ₸</label>
+              <input name="price" type="number" class="form-control {{#if errors.price}}is-invalid{{/if}}" value="{{values.price}}">
+              <div class="invalid-feedback">{{errors.price}}</div>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Количество на складе</label>
+              <input name="stock" type="number" class="form-control {{#if errors.stock}}is-invalid{{/if}}" value="{{values.stock}}">
+              <div class="invalid-feedback">{{errors.stock}}</div>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Описание</label>
+            <textarea name="description" rows="3" class="form-control {{#if errors.description}}is-invalid{{/if}}">{{values.description}}</textarea>
+            <div class="invalid-feedback">{{errors.description}}</div>
+          </div>
+          <div class="mb-4">
+            <label class="form-label">Изображение</label>
+            {{#if product}}
+              <div class="mb-2">
+                <img src="{{product.image}}" alt="{{product.title}}" width="160" height="160" class="object-fit-contain bg-white border rounded">
+              </div>
+            {{/if}}
+            <input name="image" type="file" accept="image/*" class="form-control {{#if errors.image}}is-invalid{{/if}}">
+            <div class="invalid-feedback">{{errors.image}}</div>
+            {{#if product}}
+              <div class="form-text">Выберите новый файл, если хотите заменить изображение</div>
+            {{/if}}
+          </div>
+          <div class="d-flex gap-2">
+            <button class="btn btn-primary">{{#if product}}Сохранить изменения{{else}}Добавить товар{{/if}}</button>
+            <a href="/admin" class="btn btn-outline-secondary">Отмена</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>

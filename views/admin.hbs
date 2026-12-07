@@ -1,0 +1,60 @@
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h1 class="h3 mb-0">Админ-панель</h1>
+  <a href="/admin/products/new" class="btn btn-primary">Добавить товар</a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-9">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h2 class="h5 mb-3">Товары</h2>
+        <div class="table-responsive">
+          <table class="table align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Фото</th>
+                <th>Название</th>
+                <th>Категория</th>
+                <th>Цена</th>
+                <th>На складе</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {{#each products}}
+                <tr>
+                  <td><img src="{{image}}" alt="{{title}}" width="64" height="64" class="object-fit-contain bg-white border rounded"></td>
+                  <td><a href="/products/{{id}}">{{title}}</a></td>
+                  <td>{{category}}</td>
+                  <td class="text-nowrap">{{money price}}</td>
+                  <td>{{stock}} шт.</td>
+                  <td><a href="/admin/products/{{id}}/edit" class="btn btn-outline-primary btn-sm">Изменить</a></td>
+                </tr>
+              {{/each}}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-3">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h2 class="h5">Технические работы</h2>
+        {{#if maintenance}}
+          <p class="text-danger">Сайт закрыт для покупателей</p>
+        {{else}}
+          <p class="text-success">Сайт работает в обычном режиме</p>
+        {{/if}}
+        <form action="/admin/maintenance" method="post">
+          {{#if maintenance}}
+            <button class="btn btn-success w-100">Выключить</button>
+          {{else}}
+            <button class="btn btn-warning w-100">Включить</button>
+          {{/if}}
+        </form>
+      </div>
+    </div>
+  </div>
+</div>

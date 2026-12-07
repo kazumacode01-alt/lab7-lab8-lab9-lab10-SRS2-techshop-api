@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TechShop — магазин техники</title>
+  <link rel="stylesheet" href="/bootstrap/css/bootstrap.min.css">
+</head>
+<body class="bg-light d-flex flex-column min-vh-100">
+  <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container">
+      <a class="navbar-brand fw-bold" href="/">TechShop</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="menu">
+        <ul class="navbar-nav me-auto">
+          <li class="nav-item"><a class="nav-link" href="/">Каталог</a></li>
+          <li class="nav-item"><a class="nav-link" href="/sale">Распродажа</a></li>
+          {{#if user}}
+            <li class="nav-item"><a class="nav-link" href="/orders">Мои заказы</a></li>
+          {{/if}}
+          {{#if (eq user.role "admin")}}
+            <li class="nav-item"><a class="nav-link" href="/admin">Админ-панель</a></li>
+          {{/if}}
+        </ul>
+        {{#if user}}
+          <span class="navbar-text text-light me-3">{{user.name}}</span>
+          <form action="/logout" method="post">
+            <button class="btn btn-outline-light btn-sm">Выйти</button>
+          </form>
+        {{else}}
+          <a class="btn btn-outline-light btn-sm me-2" href="/login">Войти</a>
+          <a class="btn btn-primary btn-sm" href="/register">Регистрация</a>
+        {{/if}}
+      </div>
+    </div>
+  </nav>
+
+  {{#if maintenance}}
+    {{#if (eq user.role "admin")}}
+      <div class="alert alert-warning rounded-0 text-center mb-0">
+        Включен режим технических работ: сайт закрыт для покупателей
+      </div>
+    {{/if}}
+  {{/if}}
+
+  <main class="container py-4 flex-grow-1">
+    {{{body}}}
+  </main>
+
+  <footer class="bg-dark text-secondary text-center py-3">
+    TechShop © 2026
+  </footer>
+
+  <script src="/bootstrap/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

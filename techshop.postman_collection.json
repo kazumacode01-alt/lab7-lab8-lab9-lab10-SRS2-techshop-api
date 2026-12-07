@@ -1,0 +1,454 @@
+{
+  "info": {
+    "name": "TechShop API — СРС №2",
+    "description": "Запускайте по порядку (Run collection): запросы сохраняют email, токены, id товара и заказов в переменные коллекции. baseUrl указывает на задеплоенный API, для локальной проверки замените его на http://localhost:3000/api.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "https://techshop-api-production-26489562.up.railway.app/api" },
+    { "key": "customerEmail", "value": "" },
+    { "key": "customerId", "value": "" },
+    { "key": "customerToken", "value": "" },
+    { "key": "adminToken", "value": "" },
+    { "key": "productId", "value": "" },
+    { "key": "orderId", "value": "" },
+    { "key": "adminOrderId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Регистрация нового пользователя → 201",
+      "event": [
+        { "listen": "prerequest", "script": { "exec": [
+          "pm.collectionVariables.set('customerEmail', `customer${Date.now()}@mail.ru`);"
+        ] } },
+        { "listen": "test", "script": { "exec": [
+          "pm.test('201 Created', () => pm.response.to.have.status(201));",
+          "pm.test('Роль customer, даже если клиент прислал admin', () => pm.expect(pm.response.json().role).to.eql('customer'));",
+          "pm.collectionVariables.set('customerId', pm.response.json().id);"
+        ] } }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/auth/register",
+        "body": { "mode": "raw", "raw": "{\n  \"name\": \"Test Customer\",\n  \"email\": \"{{customerEmail}}\",\n  \"password\": \"test123\",\n  \"role\": \"admin\"\n}" }
+      }
+    },
+    {
+      "name": "2. Регистрация с неверным email → 400",
+      "event": [
+        { "listen": "test", "script": { "exec": [
+          "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+        ] } }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/auth/register",
+        "body": { "mode": "raw", "raw": "{\n  \"name\": \"Test Customer\",\n  \"email\": \"not-an-email\",\n  \"password\": \"test123\"\n}" }
+      }
+    },
+    {
+      "name": "3. Вход customer → 200 и JWT",
+      "event": [
+        { "listen": "test", "script": { "exec": [
+          "pm.test('200 OK', () => pm.response.to.have.status(200));",
+          "pm.test('Есть JWT', () => pm.expect(pm.response.json().token).to.be.a('string'));",
+          "pm.collectionVariables.set('customerToken', pm.response.json().token);"
+        ] } }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/auth/login",
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{customerEmail}}\",\n  \"password\": \"test123\"\n}" }
+      }
+    },
+    {
+      "name": "4. Вход admin → 200 и JWT",
+      "event": [
+        { "listen": "test", "script": { "exec": [
+          "pm.test('200 OK', () => pm.response.to.have.status(200));",
+          "pm.collectionVariables.set('adminToken', pm.response.json().token);"
+        ] } }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/auth/login",
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@mail.ru\",\n  \"password\": \"admin123\"\n}" }
+      }
+    },
+    {
+      "name": "5. Вход с неверным паролем → 401",
+      "event": [
+        { "listen": "test", "script": { "exec": [
+          "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
+        ] } }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/auth/login",
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{customerEmail}}\",\n  \"password\": \"wrong123\"\n}" }
+      }
+    },
+    {
+      "name": "6. Профиль без токена → 401",
+      "event": [
+        { "listen": "test", "script": { "exec": [
+          "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
+        ] } }
+      ],
+      "request": { "method": "GET", "url": "{{baseUrl}}/profile" }
+    },
+    {
+      "name": "7. Профиль с недействительным JWT → 401",
+      "event": [
+        { "listen": "test", "script": { "exec": [
+          "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
+        ] } }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer invalid.jwt.token" }],
+        "url": "{{baseUrl}}/profile"
+      }
+    },
+    {
+      "name": "8. Профиль с токеном customer → 200",
+      "event": [
+        { "listen": "test", "script": { "exec": [
+          "pm.test('200 OK', () => pm.response.to.have.status(200));",
+          "pm.test('Нет пароля в ответе', () => pm.expect(pm.response.json()).to.not.have.property('password'));"
+        ] } }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+        "url": "{{baseUrl}}/profile"
+      }
+    },
+    {
+      "name": "9. Список товаров (доступен всем) → 200",
+      "event": [
+        { "listen": "test", "script": { "exec": [
+          "pm.test('200 OK', () => pm.response.to.have.status(200));"
+        ] } }
+      ],
+      "request": { "method": "GET", "url": "{{baseUrl}}/products" }
+    },
+    {
+      "name": "10. Customer добавляет товар → 403",
+      "event": [
+        { "listen": "test", "script": { "exec": [
+          "pm.test('403 Forbidden', () => pm.response.to.have.status(403));"
+        ] } }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+        ],
+        "url": "{{baseUrl}}/products",
+        "body": { "mode": "raw", "raw": "{\n  \"title\": \"Xiaomi 14\",\n  \"category\": \"Смартфоны\",\n  \"price\": 299990,\n  \"stock\": 5,\n  \"image\": \"/images/galaxy-s24.jpg\"\n}" }
+      }
+    },
+    {
+      "name": "11. Admin добавляет товар → 201",
+      "event": [
+        { "listen": "test", "script": { "exec": [
+          "pm.test('201 Created', () => pm.response.to.have.status(201));",
+          "pm.collectionVariables.set('productId', pm.response.json().id);"
+        ] } }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "url": "{{baseUrl}}/products",
+        "body": { "mode": "raw", "raw": "{\n  \"title\": \"Xiaomi 14\",\n  \"category\": \"Смартфоны\",\n  \"price\": 299990,\n  \"stock\": 5,\n  \"description\": \"Тестовый товар\",\n  \"image\": \"/images/galaxy-s24.jpg\"\n}" }
+      }
+    },
+    {
+      "name": "12. Admin изменяет товар → 200",
+      "event": [
+        { "listen": "test", "script": { "exec": [
+          "pm.test('200 OK', () => pm.response.to.have.status(200));",
+          "pm.test('Цена обновилась', () => pm.expect(pm.response.json().price).to.eql(279990));"
+        ] } }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "url": "{{baseUrl}}/products/{{productId}}",
+        "body": { "mode": "raw", "raw": "{\n  \"price\": 279990\n}" }
+      }
+    },
+    {
+      "name": "13. Цена товара в USD (внешний API) → 200",
+      "event": [
+        { "listen": "test", "script": { "exec": [
+          "pm.test('200 OK', () => pm.response.to.have.status(200));",
+          "const data = pm.response.json();",
+          "pm.test('Курс получен из внешнего сервиса', () => pm.expect(data.converted.rate).to.be.a('number'));",
+          "pm.test('Цена пересчитана', () => pm.expect(data.converted.price).to.be.closeTo(data.price * data.converted.rate, 0.01));"
+        ] } }
+      ],
+      "request": { "method": "GET", "url": "{{baseUrl}}/products/{{productId}}/price?currency=USD" }
+    },
+    {
+      "name": "14. Цена в неизвестной валюте → 400",
+      "event": [
+        { "listen": "test", "script": { "exec": [
+          "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+        ] } }
+      ],
+      "request": { "method": "GET", "url": "{{baseUrl}}/products/{{productId}}/price?currency=XXX" }
+    },
+    {
+      "name": "15. Customer оформляет заказ → 201",
+      "event": [
+        { "listen": "test", "script": { "exec": [
+          "pm.test('201 Created', () => pm.response.to.have.status(201));",
+          "pm.test('Заказ принадлежит customer', () => pm.expect(pm.response.json().userId).to.eql(Number(pm.collectionVariables.get('customerId'))));",
+          "pm.collectionVariables.set('orderId', pm.response.json().id);"
+        ] } }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+        ],
+        "url": "{{baseUrl}}/orders",
+        "body": { "mode": "raw", "raw": "{\n  \"productId\": {{productId}},\n  \"quantity\": 1,\n  \"address\": \"г. Алматы, ул. Абая, 1\"\n}" }
+      }
+    },
+    {
+      "name": "16. Admin оформляет заказ → 201",
+      "event": [
+        { "listen": "test", "script": { "exec": [
+          "pm.test('201 Created', () => pm.response.to.have.status(201));",
+          "pm.collectionVariables.set('adminOrderId', pm.response.json().id);"
+        ] } }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "url": "{{baseUrl}}/orders",
+        "body": { "mode": "raw", "raw": "{\n  \"productId\": {{productId}},\n  \"quantity\": 1,\n  \"address\": \"г. Астана, пр. Республики, 10\"\n}" }
+      }
+    },
+    {
+      "name": "17. Customer видит только свои заказы → 200",
+      "event": [
+        { "listen": "test", "script": { "exec": [
+          "pm.test('200 OK', () => pm.response.to.have.status(200));",
+          "const id = Number(pm.collectionVariables.get('customerId'));",
+          "pm.test('Только свои заказы', () => pm.response.json().forEach(order => pm.expect(order.userId).to.eql(id)));"
+        ] } }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+        "url": "{{baseUrl}}/orders"
+      }
+    },
+    {
+      "name": "18. Admin видит заказы всех пользователей → 200",
+      "event": [
+        { "listen": "test", "script": { "exec": [
+          "pm.test('200 OK', () => pm.response.to.have.status(200));",
+          "const users = pm.response.json().map(order => order.userId);",
+          "pm.test('Есть заказ customer', () => pm.expect(users).to.include(Number(pm.collectionVariables.get('customerId'))));"
+        ] } }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": "{{baseUrl}}/orders"
+      }
+    },
+    {
+      "name": "19. Customer отменяет чужой заказ → 403",
+      "event": [
+        { "listen": "test", "script": { "exec": [
+          "pm.test('403 Forbidden', () => pm.response.to.have.status(403));"
+        ] } }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+        "url": "{{baseUrl}}/orders/{{adminOrderId}}"
+      }
+    },
+    {
+      "name": "20. Customer отменяет свой заказ → 204",
+      "event": [
+        { "listen": "test", "script": { "exec": [
+          "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+        ] } }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+        "url": "{{baseUrl}}/orders/{{orderId}}"
+      }
+    },
+    {
+      "name": "21. Admin отменяет заказ → 204",
+      "event": [
+        { "listen": "test", "script": { "exec": [
+          "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+        ] } }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": "{{baseUrl}}/orders/{{adminOrderId}}"
+      }
+    },
+    {
+      "name": "22. Отмена несуществующего заказа → 404",
+      "event": [
+        { "listen": "test", "script": { "exec": [
+          "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+        ] } }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": "{{baseUrl}}/orders/{{orderId}}"
+      }
+    },
+    {
+      "name": "23. Customer запрашивает список пользователей → 403",
+      "event": [
+        { "listen": "test", "script": { "exec": [
+          "pm.test('403 Forbidden', () => pm.response.to.have.status(403));"
+        ] } }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+        "url": "{{baseUrl}}/users"
+      }
+    },
+    {
+      "name": "24. Admin запрашивает список пользователей → 200",
+      "event": [
+        { "listen": "test", "script": { "exec": [
+          "pm.test('200 OK', () => pm.response.to.have.status(200));",
+          "pm.test('Нет паролей в ответе', () => pm.response.json().forEach(user => pm.expect(user).to.not.have.property('password')));"
+        ] } }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": "{{baseUrl}}/users"
+      }
+    },
+    {
+      "name": "25. Admin назначает недопустимую роль → 400",
+      "event": [
+        { "listen": "test", "script": { "exec": [
+          "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+        ] } }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "url": "{{baseUrl}}/users/{{customerId}}/role",
+        "body": { "mode": "raw", "raw": "{\n  \"role\": \"boss\"\n}" }
+      }
+    },
+    {
+      "name": "26. Admin назначает пользователю роль admin → 200",
+      "event": [
+        { "listen": "test", "script": { "exec": [
+          "pm.test('200 OK', () => pm.response.to.have.status(200));",
+          "pm.test('Роль изменена', () => pm.expect(pm.response.json().role).to.eql('admin'));"
+        ] } }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "url": "{{baseUrl}}/users/{{customerId}}/role",
+        "body": { "mode": "raw", "raw": "{\n  \"role\": \"admin\"\n}" }
+      }
+    },
+    {
+      "name": "27. Ошибка сервера: цена вне диапазона INT в БД → 500",
+      "event": [
+        { "listen": "test", "script": { "exec": [
+          "pm.test('500 Internal Server Error', () => pm.response.to.have.status(500));",
+          "pm.test('Детали ошибки не раскрываются', () => pm.expect(pm.response.json().message).to.eql('Ошибка сервера'));"
+        ] } }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "url": "{{baseUrl}}/products",
+        "body": { "mode": "raw", "raw": "{\n  \"title\": \"Xiaomi 14\",\n  \"category\": \"Смартфоны\",\n  \"price\": 10000000000,\n  \"stock\": 5,\n  \"image\": \"/images/galaxy-s24.jpg\"\n}" }
+      }
+    },
+    {
+      "name": "28. Admin удаляет товар → 204",
+      "event": [
+        { "listen": "test", "script": { "exec": [
+          "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+        ] } }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": "{{baseUrl}}/products/{{productId}}"
+      }
+    },
+    {
+      "name": "29. Изменение удаленного товара → 404",
+      "event": [
+        { "listen": "test", "script": { "exec": [
+          "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+        ] } }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "url": "{{baseUrl}}/products/{{productId}}",
+        "body": { "mode": "raw", "raw": "{\n  \"price\": 1\n}" }
+      }
+    },
+    {
+      "name": "30. Несуществующий маршрут → 404",
+      "event": [
+        { "listen": "test", "script": { "exec": [
+          "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+        ] } }
+      ],
+      "request": { "method": "GET", "url": "{{baseUrl}}/unknown" }
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+<h1 class="h3 mb-4">Мои заказы</h1>
+
+{{#if orders}}
+  <div class="table-responsive">
+    <table class="table table-hover bg-white shadow-sm">
+      <thead class="table-dark">
+        <tr>
+          <th>№</th>
+          <th>Дата</th>
+          <th>Товар</th>
+          <th>Количество</th>
+          <th>Сумма</th>
+          <th>Адрес доставки</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each orders}}
+          <tr>
+            <td>{{id}}</td>
+            <td>{{date createdAt}}</td>
+            <td><a href="/products/{{product.id}}">{{product.title}}</a></td>
+            <td>{{quantity}} шт.</td>
+            <td class="fw-bold">{{money total}}</td>
+            <td>{{address}}</td>
+          </tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </div>
+{{else}}
+  <div class="text-center py-5">
+    <p class="text-muted">У вас пока нет заказов</p>
+    <a href="/" class="btn btn-primary">Перейти в каталог</a>
+  </div>
+{{/if}}

@@ -196,9 +196,9 @@
       "event": [
         { "listen": "test", "script": { "exec": [
           "pm.test('200 OK', () => pm.response.to.have.status(200));",
-          "const data = pm.response.json();",
-          "pm.test('Курс получен из внешнего сервиса', () => pm.expect(data.converted.rate).to.be.a('number'));",
-          "pm.test('Цена пересчитана', () => pm.expect(data.converted.price).to.be.closeTo(data.price * data.converted.rate, 0.01));"
+          "const body = pm.response.json();",
+          "pm.test('Курс получен из внешнего сервиса', () => pm.expect(body.converted.rate).to.be.a('number'));",
+          "pm.test('Цена пересчитана', () => pm.expect(body.converted.price).to.be.closeTo(body.price * body.converted.rate, 0.01));"
         ] } }
       ],
       "request": { "method": "GET", "url": "{{baseUrl}}/products/{{productId}}/price?currency=USD" }
